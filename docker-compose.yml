@@ -1,0 +1,54 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lostfounfsys-web
+    ports:
+      - "8083:80"   # host port 8080 → container port 80
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - lostfounfsys-network
+
+  db:
+    image: mysql:8.0
+    container_name: lostfounfsys-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword  # change to secure password
+      MYSQL_DATABASE: lost_and_found
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword       # change to secure password
+    ports:
+      - "3306:3306"
+    volumes:
+      - lostfounfsys_db_data:/var/lib/mysql
+    networks:
+      - lostfounfsys-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_USER: user
+      PMA_PASSWORD: userpassword
+    ports:
+      - "8082:80"   # host port 8081 → container port 80
+    depends_on:
+      - db
+    networks:
+      - lostfounfsys-network
+
+# Volumes to persist data
+volumes:
+  lostfounfsys_db_data:
+
+# Custom network
+networks:
+  lostfounfsys-network:
+    driver: bridge

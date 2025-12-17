@@ -1,0 +1,287 @@
+<?php
+session_start();
+
+// Handle messages
+$error = [
+  "login" => $_SESSION['login_error'] ?? '',
+  "register" => $_SESSION['register_error'] ?? '',
+];
+
+$activeForm = $_SESSION['active_form'] ?? 'login';
+session_unset();
+
+function showError($error) {
+  return !empty($error) ? "<p class='error-message'>{$error}</p>" : '';
+}
+
+function isActiveForm($formName, $activeForm) {
+  return $formName === $activeForm ? 'active' : '';
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retrieva - Lost & Found System</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+<style>
+:root {
+  --primary: #0077b6;
+  --primary-hover: #005c8a;
+  --glass-bg: rgba(255,255,255,0.6);
+  --glass-border: rgba(255,255,255,0.7);
+  --dark-bg: #0d1b2a;
+  --dark-panel: rgba(255,255,255,0.05);
+  --dark-text: #e0e0e0;
+}
+* {margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body {background:#eef6ff;color:#111;transition:0.25s;}
+body.dark{background:var(--dark-bg);color:var(--dark-text);}
+
+header {
+  width:100%;
+  position:fixed;
+  top:0;
+  left:0;
+  padding:15px 30px;
+  display:flex;
+  align-items:center;
+  gap:40px;
+  backdrop-filter:blur(12px);
+  background:var(--glass-bg);
+  border-bottom:1px solid var(--glass-border);
+  z-index:1000;
+}
+body.dark header{background:rgba(8,12,20,0.5);border-color:rgba(255,255,255,0.04);}
+.logo {display:flex;align-items:center;font-size:22px;font-weight:700;color:var(--primary);}
+.logo img{width:44px;height:44px;margin-right:10px;border-radius:50%;object-fit:cover;}
+nav ul {list-style:none;display:flex;gap:30px;}
+nav ul li a {text-decoration:none;color:inherit;font-weight:500;transition:0.2s;}
+nav ul li a:hover{color:var(--primary);}
+.controls{margin-left:auto;}
+.toggle-dark{cursor:pointer;font-size:18px;background:transparent;border:none;}
+
+main{padding-top:110px;}
+.hero{height:90vh;display:flex;justify-content:center;align-items:center;position:relative;padding:20px;}
+.hero::before{content:'';position:absolute;inset:0;background:#f0f7ff;z-index:1;border-radius:20px;}
+.hero-content{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:40px;max-width:1200px;margin:auto;align-items:center;}
+.hero-text{flex:1;min-width:300px;}
+.hero-text h1{font-size:52px;line-height:1.2;color:#003049;margin-bottom:12px;}
+.hero-text p{font-size:18px;color:#333;margin-bottom:20px;}
+.primary-cta{display:inline-block;background:var(--primary);color:#fff;padding:14px 28px;border-radius:12px;font-weight:600;text-decoration:none;transition:0.3s;}
+.primary-cta:hover{background:var(--primary-hover);}
+.hero-image{flex:1;min-width:300px;display:flex;justify-content:center;}
+.hero-image img{width:100%;max-width:450px;border-radius:20px;box-shadow:0 15px 40px rgba(0,0,0,0.15);animation:float 6s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-15px);}}
+
+.section{padding:100px 20px;max-width:1200px;margin:auto;text-align:center;}
+.section h2{font-size:36px;margin-bottom:25px;color:#003049;}
+.section p{font-size:18px;color:#444;line-height:1.6;margin-bottom:40px;}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:30px;}
+.card{background:var(--glass-bg);backdrop-filter:blur(12px);border-radius:16px;padding:25px;transition:0.3s;box-shadow:0 12px 30px rgba(0,0,0,0.18);}
+.card:hover{transform:translateY(-8px);box-shadow:0 16px 40px rgba(0,0,0,0.25);}
+.card img{width:64px;height:64px;margin-bottom:15px;}
+.card h3{font-size:20px;margin-bottom:10px;color:#003049;}
+.card p{color:#333;font-size:16px;}
+
+.modal-bg{
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 2000;
+}
+.modal-bg.active{display:flex;}
+.modal{
+  background:white;
+  width:420px;
+  max-width:95%;
+  padding:30px;
+  border-radius:16px;
+  position:relative;
+  box-shadow:0 20px 50px rgba(0,0,0,0.2);
+}
+body.dark .modal{background:linear-gradient(135deg, rgba(20,30,45,0.95), rgba(30,40,60,0.95));color:var(--dark-text);}
+.modal h2{margin-bottom:20px;font-weight:700;font-size:28px;color:#003049;}
+body.dark .modal h2{color:#e0e0e0;}
+.close-btn{position:absolute;top:12px;right:12px;font-size:22px;cursor:pointer;color:#444;background:transparent;border:none;}
+.close-btn:hover{color:#000;}
+form{display:none;flex-direction:column;}
+form.active{display:flex;gap:14px;}
+.input{width:100%;padding:14px 18px;border-radius:14px;border:1px solid #c0c5d2;background:#fdfdff;transition:0.3s;box-shadow:inset 0 2px 6px rgba(0,0,0,0.05);}
+body.dark .input{background:rgba(255,255,255,0.02);border-color:rgba(255,255,255,0.08);color:var(--dark-text);}
+.input:focus{border-color:var(--primary);outline:none;box-shadow:0 0 16px rgba(0,119,182,0.25);}
+.btn-primary{width:100%;padding:14px;border-radius:14px;border:none;background:var(--primary);color:white;font-weight:700;font-size:16px;cursor:pointer;transition:0.3s;box-shadow:0 10px 30px rgba(0,119,182,0.25);}
+.btn-primary:hover{background:var(--primary-hover);box-shadow:0 12px 35px rgba(0,119,182,0.35);}
+.muted{font-size:0.9rem;color:#666;text-align:center;}
+body.dark .muted{color:#9aa7b8;}
+.error-message{background:#ffe3e3;color:#d62828;padding:10px;border-radius:8px;font-size:0.9rem;margin-bottom:10px;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="logo.jpg" alt="Retrieva">Retrieva</div>
+  <nav>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+  <div class="controls">
+    <button class="toggle-dark" id="toggleDark" aria-label="Toggle dark mode">🌙</button>
+  </div>
+</header>
+
+<main>
+<section class="hero" data-aos="fade-up">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1>Find it. Claim it. Retrieva.</h1>
+      <p>Report, track, and reclaim lost belongings effortlessly.</p>
+      <a class="primary-cta" id="openLogin">Get Started</a>
+    </div>
+    <div class="hero-image">
+      <img src="https://tse3.mm.bing.net/th/id/OIP.bJ7wwujH5HYKK1JMQeQzFAHaCv?pid=Api&P=0&h=180" alt="Lost and Found Illustration">
+    </div>
+  </div>
+</section>
+
+<section class="section" id="services" data-aos="fade-up">
+  <h2>Our Services</h2>
+  <div class="cards">
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/64/2913/2913461.png" alt="Report Items">
+      <h3>Report Items</h3>
+      <p>Easily report lost or found items through our portal.</p>
+    </div>
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/64/2913/2913483.png" alt="Track Items">
+      <h3>Track Items</h3>
+      <p>Track the status of your reported items in real-time.</p>
+    </div>
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/64/2913/2913512.png" alt="Recover Quickly">
+      <h3>Recover Quickly</h3>
+      <p>Get notifications and reclaim your items faster.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="contact" data-aos="fade-up">
+  <h2>Contact Us</h2>
+  <p>Reach out for support or inquiries about lost items and our services.</p>
+</section>
+</main>
+
+<!-- MODAL LOGIN / REGISTER -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <span class="close-btn" onclick="closeModal()">×</span>
+
+    <!-- LOGIN FORM -->
+    <form action="login_register.php" method="post" id="login-form" class="<?= isActiveForm('login', $activeForm); ?>">
+      <h2>Login</h2>
+      <?= showError($error['login']); ?>
+      <div class="input-group">
+        <input type="email" name="email" placeholder="Email" required>
+      </div>
+      <div class="input-group">
+        <input type="password" name="password" placeholder="Password" required>
+      </div>
+      <button type="submit" name="login">Login</button>
+      <p class="toggle-link">No account? <a href="#" onclick="switchForm('register-form')">Register</a></p>
+    </form>
+
+    <!-- REGISTER FORM -->
+    <form action="login_register.php" method="post" id="register-form" class="<?= isActiveForm('register', $activeForm); ?>">
+      <h2>Register</h2>
+      <?= showError($error['register']); ?>
+      <div class="input-group">
+        <input type="text" name="name" placeholder="Name" required>
+      </div>
+      <div class="input-group">
+        <input type="email" name="email" placeholder="Email" required>
+      </div>
+      <div class="input-group">
+        <input type="password" name="password" placeholder="Password" required>
+      </div>
+      <div class="input-group">
+        <select name="role" required>
+          <option value="" disabled selected>Select Role</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <button type="submit" name="register">Register</button>
+      <p class="toggle-link">Have an account? <a href="#" onclick="switchForm('login-form')">Login</a></p>
+    </form>
+  </div>
+</div>
+
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  if(window.AOS) AOS.init();
+
+  const modalBg=document.getElementById('modalBg');
+  const openLoginBtn=document.getElementById('openLogin');
+  const closeModalBtn=document.getElementById('closeModalBtn');
+  const toRegister=document.getElementById('toRegister');
+  const toLogin=document.getElementById('toLogin');
+  const loginForm=document.getElementById('login-form');
+  const registerForm=document.getElementById('register-form');
+  const toggleDark=document.getElementById('toggleDark');
+
+  function openModal(){
+    loginForm.classList.add('active');
+    registerForm.classList.remove('active');
+    modalBg.classList.add('active');
+    modalBg.setAttribute('aria-hidden','false');
+  }
+  function closeModal(){
+    modalBg.classList.remove('active');
+    modalBg.setAttribute('aria-hidden','true');
+  }
+  function switchForm(form){
+    if(form==='register'){
+      loginForm.classList.remove('active');
+      registerForm.classList.add('active');
+    } else{
+      registerForm.classList.remove('active');
+      loginForm.classList.add('active');
+    }
+  }
+
+  openLoginBtn.addEventListener('click', openModal);
+  closeModalBtn.addEventListener('click', closeModal);
+  modalBg.addEventListener('click', e => { if(e.target===modalBg) closeModal(); });
+  toRegister.addEventListener('click', e=>{e.preventDefault();switchForm('register');});
+  toLogin.addEventListener('click', e=>{e.preventDefault();switchForm('login');});
+  toggleDark.addEventListener('click', ()=>document.body.classList.toggle('dark'));
+  document.addEventListener('keydown', e=>{if(e.key==='Escape') closeModal();});
+});
+
+function openModal() {
+  document.getElementById("modalBg").classList.add("active");
+}
+
+function closeModal() {
+  document.getElementById("modalBg").classList.remove("active");
+}
+
+// Switch login/register
+function switchForm(id) {
+  document.querySelectorAll("form").forEach(f => f.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+</script>
+</body>
+</html>
